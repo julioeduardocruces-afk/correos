@@ -173,29 +173,43 @@ GET    /api/v1/history/{uuid}
 POST   /api/v1/history/{uuid}/retry
 ```
 
-## Comandos de Consola
+## Comando Cron Master
+
+Un único comando que ejecuta todas las tareas del sistema:
 
 ```bash
-# Procesar cola de emails
-php artisan email:process-queue --batch=100
-
-# Activar campañas programadas
-php artisan campaigns:activate-scheduled
-
-# Resetear contadores diarios
-php artisan senders:reset-daily-counters
-
-# Limpieza de datos antiguos
-php artisan system:cleanup --days=90
+php artisan cron:master
 ```
 
-## Configuración del Scheduler
+**Opciones:**
+- `--batch=100` - Número de emails a procesar por lote
+- `--skip-cleanup` - Omitir tareas de limpieza
+- `--verbose-log` - Habilitar logging detallado
 
-Agregar al crontab del servidor:
+**Tareas que ejecuta:**
+1. Resetear contadores diarios de senders (si es necesario)
+2. Activar campañas programadas
+3. Liberar reservas colgadas en la cola
+4. Procesar cola de emails
+5. Actualizar estadísticas de campañas
+6. Finalizar campañas completadas
+7. Limpieza semanal (domingos 3:00 AM)
 
+## Configuración del Cron
+
+Agregar al crontab del servidor (una sola línea):
+
+```bash
+* * * * * cd /path/to/correos && php artisan cron:master >> /dev/null 2>&1
 ```
+
+O usando el scheduler de Laravel:
+
+```bash
 * * * * * cd /path/to/correos && php artisan schedule:run >> /dev/null 2>&1
 ```
+
+Los logs se guardan en `storage/logs/cron-master.log`
 
 ## Seguridad
 

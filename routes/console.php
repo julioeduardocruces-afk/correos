@@ -7,27 +7,20 @@ use Illuminate\Support\Facades\Schedule;
 | Console Routes
 |--------------------------------------------------------------------------
 |
-| Definición del scheduler para tareas automáticas del sistema.
+| Configuración del scheduler.
+| Solo se necesita un cron en el servidor:
+|
+| * * * * * cd /path/to/correos && php artisan schedule:run >> /dev/null 2>&1
+|
+| O ejecutar directamente el comando master:
+|
+| * * * * * cd /path/to/correos && php artisan cron:master >> /dev/null 2>&1
 |
 */
 
-// Procesar cola de emails cada minuto
-Schedule::command('email:process-queue --batch=100')
+// Comando master que ejecuta todas las tareas
+Schedule::command('cron:master --batch=100')
     ->everyMinute()
     ->withoutOverlapping()
-    ->runInBackground();
-
-// Activar campañas programadas cada minuto
-Schedule::command('campaigns:activate-scheduled')
-    ->everyMinute()
-    ->withoutOverlapping();
-
-// Resetear contadores diarios a medianoche
-Schedule::command('senders:reset-daily-counters')
-    ->dailyAt('00:00');
-
-// Limpieza de datos antiguos (semanal)
-Schedule::command('system:cleanup --days=90')
-    ->weekly()
-    ->sundays()
-    ->at('03:00');
+    ->runInBackground()
+    ->appendOutputTo(storage_path('logs/cron-master.log'));
