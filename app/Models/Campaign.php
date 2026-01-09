@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -120,10 +121,19 @@ class Campaign extends Model
         return $this->hasMany(CampaignRecipient::class);
     }
 
-    public function emailQueue(): HasMany
+    /**
+     * Obtener items de cola de email a través de recipients
+     */
+    public function emailQueueItems()
     {
-        return $this->hasMany(EmailQueue::class, 'campaign_recipient_id')
-            ->through('recipients');
+        return $this->hasManyThrough(
+            EmailQueue::class,
+            CampaignRecipient::class,
+            'campaign_id', // FK en campaign_recipients
+            'campaign_recipient_id', // FK en email_queue
+            'id', // Local key en campaigns
+            'id' // Local key en campaign_recipients
+        );
     }
 
     public function importLogs(): HasMany

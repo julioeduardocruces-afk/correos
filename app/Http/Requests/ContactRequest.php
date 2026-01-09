@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use App\Models\Contact;
+use Illuminate\Validation\Rule;
 
 /**
  * ContactRequest
@@ -19,6 +20,15 @@ class ContactRequest extends BaseFormRequest
     public function rules(): array
     {
         $contactId = $this->route('contact')?->id;
+        $tenantId = app('current_tenant_id');
+
+        // Regla de unicidad de email scoped por tenant
+        $uniqueEmailRule = Rule::unique('contacts', 'email')
+            ->where('tenant_id', $tenantId);
+
+        if ($contactId) {
+            $uniqueEmailRule->ignore($contactId);
+        }
 
         $rules = [
             'name' => 'required|string|max:255',
@@ -26,6 +36,7 @@ class ContactRequest extends BaseFormRequest
                 'required',
                 'email:rfc,dns',
                 'max:255',
+                $uniqueEmailRule,
             ],
             'nit' => 'nullable|string|max:50',
             'custom_fields' => 'nullable|array',
@@ -39,20 +50,15 @@ class ContactRequest extends BaseFormRequest
             ]),
         ];
 
-        // Unicidad de email por tenant
-        $uniqueRule = 'unique:contacts,email';
-        if ($contactId) {
-            $uniqueRule .= ',' . $contactId;
-        }
-        $rules['email'][] = $uniqueRule;
-
         // En actualización, campos son opcionales
         if ($this->isMethod('PUT') || $this->isMethod('PATCH')) {
             $rules['name'] = 'sometimes|string|max:255';
-            $rules['email'] = ['sometimes', 'email:rfc,dns', 'max:255'];
-            if ($contactId) {
-                $rules['email'][] = $uniqueRule;
-            }
+            $rules['email'] = [
+                'sometimes',
+                'email:rfc,dns',
+                'max:255',
+                $uniqueEmailRule,
+            ];
         }
 
         return $rules;

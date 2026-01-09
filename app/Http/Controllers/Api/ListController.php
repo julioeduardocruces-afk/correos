@@ -46,7 +46,7 @@ class ListController extends BaseController
      */
     public function store(Request $request): JsonResponse
     {
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255',
             'description' => 'nullable|string|max:1000',
             'type' => 'nullable|string|in:static,dynamic',
@@ -54,10 +54,9 @@ class ListController extends BaseController
             'color' => 'nullable|string|max:20',
         ]);
 
-        $data = $request->validated();
-        $data['tenant_id'] = app('current_tenant_id');
+        $validated['tenant_id'] = app('current_tenant_id');
 
-        $list = ContactList::create($data);
+        $list = ContactList::create($validated);
 
         ActivityLog::logCreated($list);
 
@@ -81,7 +80,7 @@ class ListController extends BaseController
      */
     public function update(Request $request, ContactList $list): JsonResponse
     {
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'sometimes|string|max:255',
             'description' => 'nullable|string|max:1000',
             'filters' => 'nullable|array',
@@ -91,7 +90,7 @@ class ListController extends BaseController
 
         $oldValues = $list->toArray();
 
-        $list->update($request->validated());
+        $list->update($validated);
 
         ActivityLog::logUpdated($list, $oldValues);
 

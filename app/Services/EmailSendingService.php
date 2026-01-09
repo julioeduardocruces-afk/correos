@@ -392,4 +392,69 @@ class EmailSendingService
             ];
         }
     }
+
+    /**
+     * Enviar correo de prueba
+     */
+    public function sendTestEmail(Sender $sender, string $toEmail, string $subject, string $body): array
+    {
+        try {
+            // Verificar límites del sender
+            if (!$sender->canSendToday()) {
+                return [
+                    'success' => false,
+                    'message' => 'Daily sending limit exceeded',
+                ];
+            }
+
+            // Crear el transporte
+            $transport = $this->createTransport($sender);
+            $mailer = new Mailer($transport);
+
+            // Construir el email
+            $email = (new Email())
+                ->from(new Address($sender->email, $sender->name))
+                ->to(new Address($toEmail))
+                ->subject($subject)
+                ->html($body)
+                ->text(strip_tags($body));
+
+            // Agregar Reply-To si existe
+            if ($sender->reply_to) {
+                $email->replyTo($sender->reply_to);
+            }
+
+            // Headers personalizados
+            $email->getHeaders()
+                ->addTextHeader('X-Test-Email', 'true');
+
+            // Enviar
+            $mailer->send($email);
+
+            // Incrementar contador del sender
+            $sender->incrementSentToday();
+
+            Log::info('Test email sent', [
+                'sender_id' => $sender->id,
+                'to_email' => $toEmail,
+            ]);
+
+            return [
+                'success' => true,
+                'message' => 'Test email sent successfully',
+            ];
+
+        } catch (\Exception $e) {
+            Log::error('Test email failed', [
+                'sender_id' => $sender->id,
+                'to_email' => $toEmail,
+                'error' => $e->getMessage(),
+            ]);
+
+            return [
+                'success' => false,
+                'message' => $e->getMessage(),
+            ];
+        }
+    }
 }

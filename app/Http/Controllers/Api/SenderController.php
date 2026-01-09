@@ -213,14 +213,19 @@ class SenderController extends BaseController
             );
         }
 
-        try {
-            // Aquí se implementaría el envío de prueba
-            // Por ahora solo validamos
+        $result = $this->emailSendingService->sendTestEmail(
+            $sender,
+            $request->input('to_email'),
+            $request->input('subject'),
+            $request->input('body')
+        );
 
-            return $this->success(null, 'Test email sent successfully');
-
-        } catch (\Exception $e) {
-            return $this->error($e->getMessage(), 'SEND_ERROR', 400);
+        if ($result['success']) {
+            return $this->success([
+                'sender' => $sender->fresh(),
+            ], $result['message']);
         }
+
+        return $this->error($result['message'], 'SEND_ERROR', 400);
     }
 }
